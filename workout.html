@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Fitness Coach — {{ exercise_name }}</title>
+    <meta name="description" content="Live AI coaching session for {{ exercise_name }}. Real-time form analysis and rep counting.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg:     #070910;
+            --card:   rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.09);
+            --accent: #7de8b4;
+            --adim:   rgba(125,232,180,0.12);
+            --aglow:  rgba(125,232,180,0.22);
+            --text:   #e4e6ed;
+            --muted:  #6b7280;
+            --danger: #e8a0a8;
+            --warn:   #f5c98a;
+            --success:#a8e6b8;
+            --r:      14px;
+        }
+        html, body { height: 100%; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+        body { display: flex; flex-direction: column; }
+
+        /* Header */
+        header {
+            height: 60px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 32px;
+            background: rgba(7,9,16,.88); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border); z-index: 100;
+        }
+        .logo { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 700; }
+        .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+        .ex-breadcrumb {
+            display: flex; align-items: center; gap: 8px;
+            font-size: .85rem; color: var(--muted);
+        }
+        .ex-breadcrumb a { color: var(--muted); text-decoration: none; transition: color .2s; }
+        .ex-breadcrumb a:hover { color: var(--text); }
+        .ex-breadcrumb .sep { opacity: .4; }
+        .ex-breadcrumb .current { color: var(--accent); font-weight: 600; text-transform: capitalize; }
+        .btn-back {
+            padding: 7px 18px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+            background: transparent; border: 1px solid var(--border);
+            color: var(--muted); cursor: pointer; font-family: inherit; transition: all .2s;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-back:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-history {
+            padding: 7px 16px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+            background: rgba(125,232,180,.1); border: 1px solid rgba(125,232,180,.25);
+            color: var(--accent); font-family: inherit; transition: all .2s;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn-history:hover { background: rgba(125,232,180,.2); box-shadow: 0 0 12px var(--aglow); }
+        .btn-badges {
+            padding: 7px 16px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+            background: rgba(245,201,138,.1); border: 1px solid rgba(245,201,138,.25);
+            color: #f5c98a; font-family: inherit; transition: all .2s;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn-badges:hover { background: rgba(245,201,138,.2); box-shadow: 0 0 12px rgba(245,201,138,.3); }
+
+        /* Two-column layout */
+        .workout-body {
+            flex: 1; display: grid;
+            grid-template-columns: 1fr 420px;
+            overflow: hidden;
+        }
+
+        /* LEFT — webcam */
+        .cam-col {
+            display: flex; flex-direction: column;
+            padding: 20px; gap: 14px; overflow: hidden;
+        }
+        .cam-wrap {
+            flex: 1; position: relative; overflow: hidden;
+            border-radius: 18px; border: 1px solid var(--border);
+            background: #000;
+            box-shadow: 0 0 60px rgba(125,232,180,.05);
+        }
+        .cam-wrap img {
+            width: 100%; height: 100%;
+            object-fit: cover; display: block;
+        }
+        .cam-overlay-badge {
+            position: absolute; top: 14px; left: 14px;
+            background: rgba(7,9,16,.75); backdrop-filter: blur(8px);
+            border: 1px solid var(--border); border-radius: 8px;
+            padding: 5px 12px; font-size: .75rem; font-weight: 500; color: var(--muted);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff5f5f; animation: blink 1.2s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.15} }
+
+        .cam-hint {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 10px 16px; font-size: .78rem; color: var(--muted);
+            display: flex; gap: 20px; flex-wrap: wrap; flex-shrink: 0;
+        }
+        .hint { display: flex; align-items: center; gap: 6px; }
+        .hint-num {
+            width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+            background: var(--card); border: 1px solid var(--border);
+            font-size: .65rem; font-weight: 700; color: var(--accent);
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* RIGHT — panel */
+        .panel-col {
+            border-left: 1px solid var(--border);
+            display: flex; flex-direction: column; overflow-y: auto;
+            padding: 24px 22px; gap: 20px;
+        }
+
+        .panel-section { display: flex; flex-direction: column; gap: 12px; }
+        .sec-label {
+            font-size: .64rem; font-weight: 700; letter-spacing: 1.8px;
+            text-transform: uppercase; color: var(--muted);
+        }
+
+        /* Exercise name */
+        .ex-title { font-size: 1.3rem; font-weight: 800; text-transform: capitalize; letter-spacing: -.02em; }
+
+        /* Rep counter */
+        .rep-display {
+            background: linear-gradient(135deg, rgba(125,232,180,.12), rgba(99,102,241,.08));
+            border: 1px solid rgba(125,232,180,.2);
+            border-radius: 16px; padding: 22px; text-align: center;
+        }
+        .rep-number {
+            font-size: 5rem; font-weight: 900; line-height: 1;
+            color: var(--accent); letter-spacing: -.05em;
+            transition: transform .15s;
+        }
+        .rep-number.bump { transform: scale(1.18); }
+        .rep-sublabel { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+        /* Stage pill */
+        .stage-pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 18px; border-radius: 999px; font-size: .82rem; font-weight: 600;
+            background: var(--card); border: 1px solid var(--border); color: var(--muted);
+            margin: 0 auto; transition: all .3s;
+        }
+        .stage-pill.down  { border-color: var(--warn);   color: var(--warn);   background: rgba(245,201,138,.1); }
+        .stage-pill.up    { border-color: var(--accent);  color: var(--accent); background: var(--adim); }
+
+        /* Status alert */
+        .status-alert {
+            border-radius: 12px; padding: 16px 18px;
+            font-size: .88rem; font-weight: 600;
+            display: flex; align-items: flex-start; gap: 12px;
+            border: 1px solid transparent; transition: all .3s;
+            min-height: 70px;
+        }
+        .status-alert .alert-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 1px; }
+        .status-alert .alert-body { display: flex; flex-direction: column; gap: 3px; }
+        .status-alert .alert-title { font-size: .9rem; font-weight: 700; }
+        .status-alert .alert-sub { font-size: .78rem; font-weight: 400; opacity: .8; }
+        .status-alert.idle    { background: var(--card); border-color: var(--border); color: var(--muted); }
+        .status-alert.correct { background: rgba(168,230,184,.1); border-color: rgba(168,230,184,.35); color: var(--success); }
+        .status-alert.bad_form{ background: rgba(245,201,138,.1); border-color: rgba(245,201,138,.35); color: var(--warn); }
+        .status-alert.wrong   { background: rgba(232,160,168,.1); border-color: rgba(232,160,168,.35); color: var(--danger); }
+        .status-alert.waiting { background: var(--card); border-color: var(--border); color: var(--muted); }
+
+        /* Alert feed */
+        .alert-feed {
+            display: flex; flex-direction: column; gap: 6px;
+            max-height: 180px; overflow-y: auto;
+        }
+        .feed-item {
+            padding: 8px 12px; border-radius: 8px; font-size: .78rem;
+            background: rgba(255,255,255,.03); border: 1px solid var(--border);
+            display: flex; align-items: center; gap: 8px; color: var(--muted);
+        }
+        .feed-item .fi-time { font-size: .68rem; opacity: .6; margin-left: auto; white-space: nowrap; }
+
+        /* Controls */
+        .btn {
+            width: 100%; padding: 14px; border-radius: var(--r); border: none;
+            font-family: inherit; font-size: .95rem; font-weight: 700; cursor: pointer;
+            transition: all .22s; letter-spacing: .2px;
+        }
+        .btn-start {
+            background: linear-gradient(135deg, var(--accent), #5ddba0);
+            color: #070910;
+        }
+        .btn-start:hover { filter: brightness(1.08); box-shadow: 0 8px 24px var(--aglow); transform: translateY(-1px); }
+        .btn-start:active { transform: translateY(0); }
+        .btn-stop {
+            background: transparent; border: 1px solid var(--border);
+            color: var(--danger); display: none;
+        }
+        .btn-stop:hover { border-color: var(--danger); background: rgba(232,160,168,.08); }
+
+        /* Timer */
+        .timer-display {
+            text-align: center; padding: 12px;
+            background: var(--card); border: 1px solid var(--border); border-radius: var(--r);
+        }
+        .timer-val { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+        .timer-lbl { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    </style>
+</head>
+<body data-exercise="{{ exercise_name }}">
+
+<header>
+    <div class="logo"><div class="logo-dot"></div>AI Fitness Coach</div>
+    <div class="ex-breadcrumb">
+        <a href="/home">Dashboard</a>
+        <span class="sep">›</span>
+        <span class="current">{{ exercise_name }}</span>
+    </div>
+    <a class="btn-badges" href="/badges">🏅 Badges</a>
+    <a class="btn-history" href="/history">📊 History</a>
+    <a class="btn-back" href="/home">← Back</a>
+</header>
+
+<div class="workout-body">
+
+    <!-- LEFT: Webcam -->
+    <div class="cam-col">
+        <div class="cam-wrap">
+            <img id="videoFeed" src="/video_feed" alt="Live webcam coaching feed">
+            <div class="cam-overlay-badge">
+                <div class="live-dot"></div> LIVE
+            </div>
+        </div>
+        <div class="cam-hint">
+            <div class="hint"><div class="hint-num">1</div> Step back so your full body is visible.</div>
+            <div class="hint"><div class="hint-num">2</div> Click <strong style="color:var(--text)">Start</strong> when ready.</div>
+            <div class="hint"><div class="hint-num">3</div> Follow form alerts on the right panel.</div>
+        </div>
+    </div>
+
+    <!-- RIGHT: UI Panel -->
+    <div class="panel-col">
+
+        <div class="panel-section">
+            <div class="sec-label">Current Exercise</div>
+            <div class="ex-title">{{ exercise_name }}</div>
+        </div>
+
+        <!-- Rep counter -->
+        <div class="panel-section">
+            <div class="sec-label">Rep Count</div>
+            <div class="rep-display">
+                <div class="rep-number" id="repNumber">0</div>
+                <div class="rep-sublabel">reps completed</div>
+            </div>
+            <div style="display:flex; justify-content:center;">
+                <div class="stage-pill" id="stagePill">⏸ Ready</div>
+            </div>
+        </div>
+
+        <!-- Timer -->
+        <div class="panel-section">
+            <div class="sec-label">Session Timer</div>
+            <div class="timer-display">
+                <div class="timer-val" id="timerVal">00:00</div>
+                <div class="timer-lbl">elapsed</div>
+            </div>
+        </div>
+
+        <!-- Live Status Alert -->
+        <div class="panel-section">
+            <div class="sec-label">Live Form Feedback</div>
+            <div class="status-alert idle" id="statusAlert">
+                <div class="alert-icon">⏳</div>
+                <div class="alert-body">
+                    <div class="alert-title">Waiting to Start</div>
+                    <div class="alert-sub">Press Start Coaching below to begin your session.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Log Feed -->
+        <div class="panel-section">
+            <div class="sec-label">Session Log</div>
+            <div class="alert-feed" id="alertFeed">
+                <div class="feed-item" style="color:var(--muted)">Session log will appear here…</div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="panel-section" style="margin-top:auto; padding-top:8px;">
+            <button class="btn btn-start" id="btnStart" onclick="startSession()">▶ Start Coaching</button>
+            <button class="btn btn-stop"  id="btnStop"  onclick="stopSession()">■ Stop &amp; Save Session</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const EXERCISE = document.body.dataset.exercise;
+let pollTimer  = null;
+let timerIntvl = null;
+let startEpoch = null;
+let lastReps     = 0;
+let lastStatus   = '';
+let lastFormCue  = null;  // tracks last cue to avoid log spam
+let sessionActive = false;
+
+// ── Alert config ─────────────────────────────────────────────────────────────
+const ALERT_CONFIG = {
+    waiting:        { cls:'waiting', icon:'⏳', title:'Waiting…',            sub:'Press Start Coaching to begin.' },
+    correct:        { cls:'correct', icon:'✅', title:'Great Form!',          sub:'Keep it up — reps are counting.' },
+    bad_form:       { cls:'bad_form',icon:'⚡', title:'Check Your Form',      sub:'Adjust your posture and continue.' },
+    wrong_exercise: { cls:'wrong',   icon:'⚠️', title:'Wrong Exercise',       sub:`Switch to: ${EXERCISE.replace(/\b\w/g,c=>c.toUpperCase())}` },
+    idle:           { cls:'idle',    icon:'⏸', title:'Session Paused',        sub:'Start a session to get feedback.' },
+};
+
+// setStatus(key, formCue?) — formCue overrides the sub-text for bad_form alerts
+function setStatus(key, formCue) {
+    // Always re-render bad_form so the cue text updates every poll cycle
+    if (key === lastStatus && key !== 'bad_form') return;
+    lastStatus = key;
+    const cfg = ALERT_CONFIG[key] || ALERT_CONFIG.idle;
+    // For bad_form, substitute the server-provided biomechanical cue
+    const subText = (key === 'bad_form' && formCue) ? formCue : cfg.sub;
+    const el  = document.getElementById('statusAlert');
+    el.className = `status-alert ${cfg.cls}`;
+    el.innerHTML = `
+        <div class="alert-icon">${cfg.icon}</div>
+        <div class="alert-body">
+            <div class="alert-title">${cfg.title}</div>
+            <div class="alert-sub">${subText}</div>
+        </div>`;
+    // Only log when the cue actually changes (avoid log spam)
+    if (key !== 'bad_form' || formCue !== lastFormCue) {
+        addLog(cfg.icon, key === 'bad_form' && formCue ? formCue : cfg.title);
+        lastFormCue = formCue || null;
+    }
+}
+
+function addLog(icon, msg) {
+    const feed = document.getElementById('alertFeed');
+    const now  = new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    const item = document.createElement('div');
+    item.className = 'feed-item';
+    item.innerHTML = `<span>${icon}</span><span>${msg}</span><span class="fi-time">${now}</span>`;
+    // Clear placeholder
+    const placeholder = feed.querySelector('.feed-item:only-child');
+    if (placeholder && placeholder.style.color) placeholder.remove();
+    feed.prepend(item);
+    // Keep last 30 entries
+    while (feed.children.length > 30) feed.lastChild.remove();
+}
+
+// ── Timer ─────────────────────────────────────────────────────────────────────
+function startTimer() {
+    startEpoch = Date.now();
+    timerIntvl = setInterval(() => {
+        const s = Math.floor((Date.now() - startEpoch) / 1000);
+        const m = Math.floor(s / 60).toString().padStart(2,'0');
+        const sec = (s % 60).toString().padStart(2,'0');
+        document.getElementById('timerVal').textContent = `${m}:${sec}`;
+    }, 1000);
+}
+function stopTimer() {
+    clearInterval(timerIntvl); timerIntvl = null;
+}
+
+// ── Stage pill ────────────────────────────────────────────────────────────────
+function setStage(stage) {
+    const pill = document.getElementById('stagePill');
+    pill.className = 'stage-pill';
+    if (stage === 'down') { pill.className += ' down'; pill.textContent = '⬇ Going Down'; }
+    else if (stage === 'up') { pill.className += ' up'; pill.textContent = '⬆ Coming Up'; }
+    else pill.textContent = '⏸ Ready';
+}
+
+// ── Rep bump animation ────────────────────────────────────────────────────────
+function bumpRep(val) {
+    const el = document.getElementById('repNumber');
+    el.textContent = val;
+    el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 200);
+}
+
+// ── Poll /stats ─────────────────────────────────────────────────────────────
+async function pollStats() {
+    try {
+        const data = await fetch('/stats').then(r => r.json());
+        if (data.rep_count !== lastReps) {
+            bumpRep(data.rep_count);
+            lastReps = data.rep_count;
+        }
+        // Pass the biomechanical cue string for bad_form status
+        setStatus(data.status, data.form_cue);
+        setStage(data.stage);
+    } catch (_) {}
+}
+
+// ── Session control ───────────────────────────────────────────────────────────
+async function startSession() {
+    const res  = await fetch('/set_target', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ exercise: EXERCISE })
+    });
+    const data = await res.json();
+    if (data.status !== 'ok') return;
+
+    sessionActive = true;
+    document.getElementById('btnStart').style.display = 'none';
+    document.getElementById('btnStop').style.display  = 'block';
+    document.getElementById('repNumber').textContent  = '0';
+    lastReps = 0; lastStatus = '';
+    startTimer();
+    setStatus('waiting');
+    addLog('▶','Session started');
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(pollStats, 700);
+}
+
+async function stopSession() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    stopTimer();
+    sessionActive = false;
+
+    await fetch('/set_target', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ exercise: null })
+    });
+
+    document.getElementById('btnStart').style.display = 'block';
+    document.getElementById('btnStop').style.display  = 'none';
+    setStatus('idle');
+    setStage(null);
+    addLog('■','Session saved');
+
+    // Redirect to home after brief delay so user sees log
+    setTimeout(() => { window.location.href = '/home'; }, 1500);
+}
+</script>
+</body>
+</html>

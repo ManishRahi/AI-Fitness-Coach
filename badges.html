@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Fitness Coach — Trophy Room</title>
+    <meta name="description" content="View all 20 achievements in the AI Fitness Coach Trophy Room. Unlock badges by completing workouts and reaching milestones.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg:     #070910;
+            --card:   rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.09);
+            --accent: #7de8b4;
+            --accent2: #a8b5ff;
+            --gold:   #f5c98a;
+            --adim:   rgba(125,232,180,0.12);
+            --aglow:  rgba(125,232,180,0.22);
+            --text:   #e4e6ed;
+            --muted:  #6b7280;
+            --danger: #e8a0a8;
+        }
+        html, body { min-height: 100vh; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+        body { display: flex; flex-direction: column; }
+
+        /* ── Background orbs ── */
+        .bg-orb { position: fixed; border-radius: 50%; filter: blur(90px); opacity: .35; pointer-events: none; z-index: 0; }
+        .orb1 { width: 600px; height: 600px; background: rgba(125,232,180,.07); top: -150px; left: -150px; }
+        .orb2 { width: 450px; height: 450px; background: rgba(99,102,241,.06); bottom: -100px; right: -100px; }
+        .orb3 { width: 300px; height: 300px; background: rgba(245,201,138,.05); top: 40%; right: 20%; }
+
+        /* ── Header ── */
+        header {
+            position: sticky; top: 0; z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 40px; height: 64px;
+            background: rgba(7,9,16,.88); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        .logo { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 700; }
+        .logo-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .user-chip {
+            display: flex; align-items: center; gap: 8px;
+            padding: 6px 14px; border-radius: 999px;
+            background: var(--card); border: 1px solid var(--border);
+            font-size: .82rem; color: var(--muted);
+        }
+        .user-chip strong { color: var(--text); }
+        .nav-btn {
+            padding: 7px 15px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+            background: transparent; border: 1px solid var(--border);
+            color: var(--muted); font-family: inherit; transition: all .2s;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+            cursor: pointer;
+        }
+        .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .nav-btn.active {
+            background: rgba(245,201,138,.12); border-color: rgba(245,201,138,.35);
+            color: var(--gold); box-shadow: 0 0 12px rgba(245,201,138,.18);
+        }
+        .nav-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+        /* ── Layout ── */
+        .container { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 60px 40px 100px; width: 100%; }
+
+        /* ── Page heading ── */
+        .page-heading {
+            text-align: center; margin-bottom: 56px;
+        }
+        .page-heading h1 {
+            font-size: 3rem; font-weight: 900; letter-spacing: -.04em; line-height: 1.1;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--accent) 50%, var(--accent2) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .page-heading p { color: var(--muted); margin-top: 10px; font-size: 1rem; }
+        .earned-counter {
+            display: inline-flex; align-items: center; gap: 8px;
+            margin-top: 20px; padding: 8px 22px; border-radius: 999px;
+            background: rgba(245,201,138,.1); border: 1px solid rgba(245,201,138,.25);
+            font-size: .85rem; font-weight: 600; color: var(--gold);
+        }
+        .ec-num { font-size: 1.4rem; font-weight: 900; line-height: 1; }
+
+        /* ── Badge grid ── */
+        .badge-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 24px;
+        }
+
+        /* ── Badge card ── */
+        .badge-card {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 14px; padding: 24px 12px 20px;
+            border-radius: 20px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            transition: transform .22s, box-shadow .22s;
+            position: relative; overflow: hidden;
+            text-align: center;
+        }
+        .badge-card.earned {
+            background: linear-gradient(160deg, rgba(125,232,180,.07) 0%, rgba(245,201,138,.06) 100%);
+            border-color: rgba(245,201,138,.35);
+            box-shadow: 0 0 24px rgba(245,201,138,.12), inset 0 0 30px rgba(125,232,180,.03);
+        }
+        .badge-card.earned:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(245,201,138,.2), 0 0 60px rgba(125,232,180,.08);
+        }
+        .badge-card.locked {
+            opacity: 0.5;
+        }
+        .badge-card.locked:hover {
+            transform: translateY(-2px);
+        }
+
+        /* ── Coin ── */
+        .coin {
+            width: 100px; height: 100px; border-radius: 50%;
+            padding: 15px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,.05);
+            border: 2px solid rgba(255,255,255,.08);
+            transition: all .3s;
+            position: relative;
+        }
+        .badge-card.earned .coin {
+            background: radial-gradient(circle at 30% 30%, rgba(245,201,138,.25), rgba(125,232,180,.12));
+            border-color: rgba(245,201,138,.5);
+            box-shadow: 0 0 20px rgba(245,201,138,.3), 0 0 40px rgba(245,201,138,.1), inset 0 0 20px rgba(125,232,180,.06);
+        }
+        .badge-card.locked .coin {
+            filter: grayscale(100%) brightness(45%);
+        }
+        .coin img {
+            width: 100%; height: 100%; object-fit: contain;
+            display: block;
+        }
+
+        /* ── Earned checkmark ── */
+        .earned-mark {
+            position: absolute; top: 12px; right: 12px;
+            width: 22px; height: 22px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #55d4a0);
+            display: flex; align-items: center; justify-content: center;
+            font-size: .65rem; color: #070910; font-weight: 900;
+            box-shadow: 0 0 10px rgba(125,232,180,.5);
+        }
+
+        /* ── Badge text ── */
+        .badge-name {
+            font-size: .88rem; font-weight: 700; letter-spacing: -.01em;
+            line-height: 1.3;
+        }
+        .badge-card.earned .badge-name { color: var(--text); }
+        .badge-card.locked .badge-name { color: var(--muted); }
+
+        .badge-desc {
+            font-size: .72rem; line-height: 1.4;
+        }
+        .badge-card.earned .badge-desc { color: rgba(245,201,138,.75); }
+        .badge-card.locked .badge-desc { color: var(--muted); opacity: .6; }
+
+        .lock-label {
+            font-size: .65rem; font-weight: 600; letter-spacing: 1.5px;
+            text-transform: uppercase; color: rgba(255,255,255,.18);
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    </style>
+</head>
+<body>
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+<div class="bg-orb orb3"></div>
+
+<header>
+    <div class="logo"><div class="logo-dot"></div>AI Fitness Coach</div>
+    <div class="header-right">
+        <div class="user-chip">👤 <strong>{{ session.get('user_name', session.get('email','User')) }}</strong></div>
+        <a class="nav-btn active" href="/badges">🏅 Badges</a>
+        <a class="nav-btn" href="/history">📊 History</a>
+        <a class="nav-btn" href="/home">🏠 Dashboard</a>
+        <form action="/logout" method="POST" style="display:inline">
+            <button class="nav-btn danger" type="submit">Sign Out</button>
+        </form>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- Heading -->
+    <div class="page-heading">
+        <h1>Trophy Room</h1>
+        <p>Earn badges by completing workouts and hitting milestones.</p>
+        <div class="earned-counter">
+            <span class="ec-num">{{ earned_badges | length }}</span>
+            <span>/ 20 badges unlocked</span>
+        </div>
+    </div>
+
+    <!-- Badge Grid -->
+    <div class="badge-grid">
+        {% for badge in master_badges %}
+        {% set is_earned = badge.name in earned_badges %}
+        <div class="badge-card {{ 'earned' if is_earned else 'locked' }}">
+
+            {% if is_earned %}
+            <div class="earned-mark">✓</div>
+            {% endif %}
+
+            <!-- Coin -->
+            <div class="coin">
+                <img
+                    src="{{ badge.icon_url }}"
+                    alt="{{ badge.name }}"
+                    loading="lazy"
+                    onerror="this.src='https://img.icons8.com/color/96/prize.png'"
+                >
+            </div>
+
+            <!-- Text -->
+            <div>
+                <div class="badge-name">{{ badge.name }}</div>
+                <div class="badge-desc" style="margin-top:5px;">{{ badge.description }}</div>
+            </div>
+
+            {% if not is_earned %}
+            <div class="lock-label">Locked</div>
+            {% endif %}
+
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+</body>
+</html>
